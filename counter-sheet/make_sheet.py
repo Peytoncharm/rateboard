@@ -9,7 +9,8 @@ import sys, re, os
 from decimal import Decimal, ROUND_HALF_UP
 here = os.path.dirname(os.path.abspath(__file__))
 date_key, date_long = sys.argv[1], sys.argv[2]
-paid = [float(Decimal(x).quantize(Decimal('0.01'), ROUND_HALF_UP)) for x in sys.argv[3:10]]
+# Take the POS price exactly as typed (2 or 3 decimals) — never round it up.
+paid = [float(Decimal(x)) for x in sys.argv[3:10]]
 keys = [('USD','$100 · $50 notes'),('USD','$20 · $5 notes'),('EUR','Euro'),('GBP','British Pound'),('CHF','Swiss Franc'),('AUD','Australian Dollar'),('CAD','Canadian Dollar')]
 OFFSET = {'$100 · $50 notes': 1, '$20 · $5 notes': 6, 'Euro': 2, 'British Pound': 8,
           'Swiss Franc': 4, 'Australian Dollar': 3, 'Canadian Dollar': 7}
