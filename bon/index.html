@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Bon Christmas</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
+video{position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#000}
+/* Turned sideways by itself when the laptop sends a landscape picture, like kohchang-vertical.html.
+   Add ?flip if upside down, ?noturn to switch turning off. */
+.r video{inset:auto;top:50%;left:50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(-90deg)}
+.r.f video{transform:translate(-50%,-50%) rotate(90deg)}
+.r #hint{left:auto;right:6vw;bottom:50%;transform:translate(50%,50%) rotate(-90deg)}
+.r.f #hint{right:auto;left:6vw;transform:translate(-50%,50%) rotate(90deg)}
+#hint{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;
+font:600 22px system-ui,sans-serif;padding:14px 24px;border-radius:40px;white-space:nowrap;opacity:0;transition:opacity .5s;pointer-events:none}
+#hint.on{opacity:1}
+</style>
+</head>
+<body>
+<video id="v" loop playsinline disablepictureinpicture></video>
+<div id="hint" role="status"></div>
+<script>
+const PARTS=['bon.mp4'], SIZE=5772867;
+const v=document.getElementById('v'), hint=document.getElementById('hint');
+let soundAllowed=false, hintTimer, lock=null;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function say(t,ms){hint.textContent=t;hint.classList.add('on');clearTimeout(hintTimer);if(ms)hintTimer=setTimeout(()=>hint.classList.remove('on'),ms)}
+const q=location.search.toLowerCase();
+function fit(){document.body.classList.toggle('r',innerWidth>innerHeight&&!q.includes('noturn'));document.body.classList.toggle('f',q.includes('flip'))}
+addEventListener('resize',fit);fit();
+
+// The whole video is held in memory, so it keeps playing if the internet drops.
+async function load(){
+  for(;;){
+    try{
+      const bufs=await Promise.all(PARTS.map(async p=>{const r=await fetch(p);if(!r.ok)throw Error(r.status);return r.blob()}));
+      const b=new Blob(bufs,{type:'video/mp4'});
+      if(b.size!==SIZE)throw Error('incomplete');
+      return URL.createObjectURL(b);
+    }catch(e){say('Loading…');await wait(5000)}
+  }
+}
+async function play(){
+  try{await v.play()}
+  catch(e){
+    if(e.name!=='NotAllowedError')return;
+    v.muted=true;soundAllowed=false;
+    try{await v.play();say('Click once for sound + full screen',20000)}catch(_){}
+  }
+}
+function enableSound(){
+  if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
+  if(soundAllowed||!v.src)return;
+  soundAllowed=true;v.muted=false;v.volume=1;hint.classList.remove('on');play();
+}
+addEventListener('click',enableSound);
+addEventListener('keydown',enableSound);
+
+async function awake(){
+  if(!('wakeLock' in navigator)||document.hidden||(lock&&!lock.released))return;
+  try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{awake();if(!document.hidden&&v.src)play()});
+
+(async()=>{
+  const url=await load();
+  hint.classList.remove('on');
+  v.src=url;v.muted=false;await play();awake();
+  let last=-1,stuck=0;
+  setInterval(()=>{
+    awake();
+    if(document.hidden)return;
+    if(v.paused||v.ended){play();return}
+    if(v.currentTime===last){if(++stuck>=3){stuck=0;v.src=url;play()}}else stuck=0;
+    last=v.currentTime;
+  },2000);
+  v.addEventListener('error',()=>setTimeout(()=>{v.src=url;play()},2000));
+})();
+</script>
+</body>
+</html>
