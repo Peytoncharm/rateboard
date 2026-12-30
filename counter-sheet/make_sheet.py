@@ -1,5 +1,5 @@
 # Koh Chang counter rate sheet (A4). Fills template.html with today's rates and writes sheet.html.
-# Usage: python3 make_sheet.py "28 Dec 2026" "Monday 28 December 2026" USD100 USD20 EUR GBP CHF AUD CAD JPY CNY HKD   (JPY per yen, 4 dp)
+# Usage: python3 make_sheet.py "28 Dec 2026" "Monday 28 December 2026" USD100 USD20 EUR GBP CHF AUD CAD JPY CNY HKD SGD   (JPY per yen, 4 dp)
 #   (the seven numbers are column D "Buying ลูกค้า" of Rate_Table, exactly as read from the Google Sheet)
 # Rule agreed with Orathai (8 Nov 2026): the POS pays the sheet value rounded half-up to 2 decimals.
 # The printed rate sits just under that POS price, by a small amount that differs per currency
@@ -10,11 +10,11 @@ from decimal import Decimal, ROUND_HALF_UP
 here = os.path.dirname(os.path.abspath(__file__))
 date_key, date_long = sys.argv[1], sys.argv[2]
 # Take the POS price exactly as typed (2 or 3 decimals) — never round it up.
-paid = [float(Decimal(x)) for x in sys.argv[3:13]]
-keys = [('USD','$100 · $50 notes'),('USD','$20 · $5 notes'),('EUR','Euro'),('GBP','British Pound'),('CHF','Swiss Franc'),('AUD','Australian Dollar'),('CAD','Canadian Dollar'),('JPY','Japanese Yen (per ¥1)'),('CNY','Chinese Yuan'),('HKD','Hong Kong Dollar')]
+paid = [float(Decimal(x)) for x in sys.argv[3:14]]
+keys = [('USD','$100 · $50 notes'),('USD','$20 · $5 notes'),('EUR','Euro'),('GBP','British Pound'),('CHF','Swiss Franc'),('AUD','Australian Dollar'),('CAD','Canadian Dollar'),('JPY','Japanese Yen (per ¥1)'),('CNY','Chinese Yuan'),('HKD','Hong Kong Dollar'),('SGD','Singapore Dollar')]
 OFFSET = {'$100 · $50 notes': 1, '$20 · $5 notes': 6, 'Euro': 2, 'British Pound': 8,
           'Swiss Franc': 4, 'Australian Dollar': 3, 'Canadian Dollar': 7,
-          'Japanese Yen (per ¥1)': 1, 'Chinese Yuan': 4, 'Hong Kong Dollar': 5}
+          'Japanese Yen (per ¥1)': 1, 'Chinese Yuan': 4, 'Hong Kong Dollar': 5, 'Singapore Dollar': 3}
 def shown(v, code, desc):
     # v is already the POS price (2 decimals). Print a little under it, by a small amount
     # that differs per currency so the endings look natural instead of all the same.
